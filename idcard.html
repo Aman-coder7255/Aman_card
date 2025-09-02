@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ID Card Generator BY VISHAL HACKER</title>
+    <!-- Include jsPDF and html2canvas libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Include Cropper.js for image cropping -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            line-height: 1.6;
+            background-color: #f4f4f4;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            display: block;
+            margin: 20px auto;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        .preview {
+            width: 150px;
+            height: 150px;
+            border: 1px dashed #ccc;
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .preview img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .id-card {
+            width: 350px;
+            height: 220px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin: 20px auto;
+        }
+
+        .id-header {
+            background: #003366;
+            color: white;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .id-body {
+            display: flex;
+            padding: 15px;
+        }
+
+        .photo-container {
+            width: 100px;
+            height: 120px;
+            overflow: hidden;
+            border: 1px solid #ddd;
+        }
+
+        .photo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .details {
+            flex: 1;
+            padding-left: 15px;
+        }
+
+        .details p {
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .id-footer {
+            background: #f0f0f0;
+            padding: 5px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .btn-blue {
+            background: #2196F3;
+        }
+
+        .btn-blue:hover {
+            background: #0b7dda;
+        }
+        
+        .btn-purple {
+            background: #9C27B0;
+        }
+        
+        .btn-purple:hover {
+            background: #7B1FA2;
+        }
+        
+        .error {
+            color: red;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .download-options {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .download-options button {
+            margin: 0;
+        }
+
+        /* Cropper Styles */
+        #cropperModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+        }
+
+        #cropperModalContent {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 80%;
+            max-height: 80%;
+            overflow: auto;
+        }
+
+        #cropperImage {
+            max-width: 100%;
+        }
+        
+        /* Company Name Input Style */
+        #companyName {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .id-card, .id-card * {
+                visibility: visible;
+            }
+            .id-card {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 3.375in;
+                height: 2.125in;
+                box-shadow: none;
+            }
+            .download-options, #newCardBtn {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ID Card Generator</h1>
+        <form id="idCardForm">
+            <div class="form-group">
+                <label for="companyName">Company Name (Optional) { @Vishalzxx } </label>
+                <input type="text" id="companyName" placeholder="Enter company name">
+            </div>
+        
+            <div class="form-group">
+                <label for="fullName">Full Name</label>
+                <input type="text" id="fullName" required>
+                <div id="nameError" class="error"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="idNumber">ID Number</label>
+                <input type="text" id="idNumber" required>
+                <div id="idError" class="error"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="address">Address</label>
+                <textarea id="address" required></textarea>
+                <div id="addressError" class="error"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="dob">Date of Birth</label>
+                <input type="date" id="dob" required>
+                <div id="dobError" class="error"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="photo">Upload Photo</label>
+                <input type="file" id="photo" accept="image/*" required>
+                <div id="photoPreview" class="preview"></div>
+                <div id="photoError" class="error"></div>
+            </div>
+            
+            <button type="submit">Generate ID Card</button>
+        </form>
+        
+        <div id="idCardTemplate" class="hidden">
+            <div class="id-card">
+                <div class="id-header">
+                    <h2 id="idCardCompanyName">OFFICIAL ID CARD</h2>
+                </div>
+                <div class="id-body">
+                    <div class="photo-container">
+                        <img id="cardPhoto" src="" alt="ID Photo">
+                    </div>
+                    <div class="details">
+                        <p><strong>Name:</strong> <span id="cardName"></span></p>
+                        <p><strong>ID:</strong> <span id="cardId"></span></p>
+                        <p><strong>DOB:</strong> <span id="cardDob"></span></p>
+                        <p><strong>Address:</strong> <span id="cardAddress"></span></p>
+                    </div>
+                </div>
+                <div class="id-footer">
+                    <p>This ID is the property of the issuing organization</p>
+                </div>
+            </div>
+            
+            <div class="download-options">
+                <button id="downloadImgBtn" class="btn-blue">Download as Image</button>
+                <button id="downloadPdfBtn" class="btn-purple">Download as PDF</button>
+            </div>
+            
+            <button id="newCardBtn">Create New ID Card</button>
+        </div>
+    </div>
+
+    <!-- Cropper Modal -->
+    <div id="cropperModal">
+        <div id="cropperModalContent">
+            <h2>Crop Your Photo</h2>
+            <img id="cropperImage" src="" alt="Image to crop">
+            <button id="cropButton">Crop Image</button>
+            <button id="cancelCrop">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const idCardForm = document.getElementById('idCardForm');
+            const photoInput = document.getElementById('photo');
+            const photoPreview = document.getElementById('photoPreview');
+            const idCardTemplate = document.getElementById('idCardTemplate');
+            const downloadImgBtn = document.getElementById('downloadImgBtn');
+            const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+            const newCardBtn = document.getElementById('newCardBtn');
+            const companyNameInput = document.getElementById('companyName');
+            const idCardCompanyName = document.getElementById('idCardCompanyName');
+
+            // Cropper elements
+            const cropperModal = document.getElementById('cropperModal');
+            const cropperImage = document.getElementById('cropperImage');
+            const cropButton = document.getElementById('cropButton');
+            const cancelCropButton = document.getElementById('cancelCrop');
+            let cropper;
+            let imageSrc;
+
+            // Photo preview functionality
+            photoInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    if (!file.type.match('image.*')) {
+                        document.getElementById('photoError').textContent = 'Please select an image file';
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        imageSrc = event.target.result;
+                        cropperImage.src = imageSrc;
+                        cropperModal.style.display = 'block';
+
+                        // Initialize Cropper.js
+                        cropper = new Cropper(cropperImage, {
+                            aspectRatio: 1 / 1, // Adjust as needed
+                            viewMode: 1,
+                            minCropBoxWidth: 100,
+                            minCropBoxHeight: 100
+                        });
+                        document.getElementById('photoError').textContent = '';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Crop image functionality
+            cropButton.addEventListener('click', function() {
+                if (cropper) {
+                    const croppedCanvas = cropper.getCroppedCanvas({
+                        width: 200, // Adjust as needed
+                        height: 200,
+                    });
+                    const croppedImage = document.createElement('img');
+                    croppedImage.src = croppedCanvas.toDataURL('image/png');
+                    croppedImage.style.maxWidth = '100%';
+                    croppedImage.style.maxHeight = '100%';
+                    photoPreview.innerHTML = '';
+                    photoPreview.appendChild(croppedImage);
+
+                    cropperModal.style.display = 'none';
+                    cropper.destroy();
+                    cropper = null;
+                }
+            });
+
+            // Cancel crop functionality
+            cancelCropButton.addEventListener('click', function() {
+                cropperModal.style.display = 'none';
+                if (cropper) {
+                    cropper.destroy();
+                    cropper = null;
+                }
+            });
+            
+            // Form validation
+            function validateForm() {
+                let isValid = true;
+            
+                // Validate name
+                const fullName = document.getElementById('fullName').value.trim();
+                if (!fullName) {
+                    document.getElementById('nameError').textContent = 'Name is required';
+                    isValid = false;
+                } else {
+                    document.getElementById('nameError').textContent = '';
+                }
+            
+                // Validate ID number
+                const idNumber = document.getElementById('idNumber').value.trim();
+                if (!idNumber) {
+                    document.getElementById('idError').textContent = 'ID Number is required';
+                    isValid = false;
+                } else {
+                    document.getElementById('idError').textContent = '';
+                }
+            
+                // Validate address
+                const address = document.getElementById('address').value.trim();
+                if (!address) {
+                    document.getElementById('addressError').textContent = 'Address is required';
+                    isValid = false;
+                } else {
+                    document.getElementById('addressError').textContent = '';
+                }
+            
+                // Validate date of birth
+                const dob = document.getElementById('dob').value;
+                if (!dob) {
+                    document.getElementById('dobError').textContent = 'Date of Birth is required';
+                    isValid = false;
+                } else {
+                    document.getElementById('dobError').textContent = '';
+                }
+            
+                // Validate photo
+                const photo = document.getElementById('photo').files[0];
+                if (!photo && !photoPreview.querySelector('img')) {
+                    document.getElementById('photoError').textContent = 'Photo is required';
+                    isValid = false;
+                } else {
+                    document.getElementById('photoError').textContent = '';
+                }
+            
+                return isValid;
+            }
+
+            // Form submission
+            idCardForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                if (!validateForm()) {
+                    return;
+                }
+            
+                // Get form values
+                const companyName = companyNameInput.value;
+                const fullName = document.getElementById('fullName').value;
+                const idNumber = document.getElementById('idNumber').value;
+                const address = document.getElementById('address').value;
+                const dob = new Date(document.getElementById('dob').value)
+                    .toLocaleDateString('en-US', {
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric'
+                    });
+            
+                // Update ID card template
+                idCardCompanyName.textContent = companyName || 'OFFICIAL ID CARD';
+                document.getElementById('cardName').textContent = fullName;
+                document.getElementById('cardId').textContent = idNumber;
+                document.getElementById('cardDob').textContent = dob;
+                document.getElementById('cardAddress').textContent = address;
+            
+                // Set photo
+                const photoSrc = photoPreview.querySelector('img')?.src;
+                document.getElementById('cardPhoto').src = photoSrc || '';
+            
+                // Show the ID card template
+                idCardForm.style.display = 'none';
+                idCardTemplate.classList.remove('hidden');
+            });
+
+            // Download as image functionality
+            downloadImgBtn.addEventListener('click', function() {
+                const idCard = document.querySelector('.id-card');
+            
+                html2canvas(idCard).then(canvas => {
+                    // Create a temporary link for downloading the image
+                    const link = document.createElement('a');
+                    link.download = 'id-card.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                });
+            });
+
+            // Download as PDF functionality
+            downloadPdfBtn.addEventListener('click', function() {
+                const idCard = document.querySelector('.id-card');
+            
+                html2canvas(idCard).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                
+                    // Initialize jsPDF
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF({
+                        orientation: 'landscape',
+                        unit: 'mm',
+                        format: [85, 54] // Standard ID card size
+                    });
+                
+                    // Calculate the positioning for the image to be centered
+                    const imgProps = pdf.getImageProperties(imgData);
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+                    const imgWidth = pdfWidth;
+                    const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+                
+                    // Add the image to the PDF
+                    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                
+                    // Download the PDF
+                    pdf.save('id-card.pdf');
+                });
+            });
+
+            // Create new card button
+            newCardBtn.addEventListener('click', function() {
+                idCardForm.reset();
+                photoPreview.innerHTML = '';
+                idCardTemplate.classList.add('hidden');
+                idCardForm.style.display = 'block';
+            });
+        });
+    </script>
+</body>
+</html>
